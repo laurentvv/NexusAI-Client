@@ -34,7 +34,7 @@ class CerebrasProvider(OpenAICompatibleProvider):
             "cerebras",
             api_key=api_key,
             base_url=base_url,
-            model=model or default_model or ProviderDefaults.CEREBRAS_MODEL,
+            model=model or default_model,
             timeout=timeout,
         )
         resolved_fallbacks = (

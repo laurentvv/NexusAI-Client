@@ -47,8 +47,8 @@ class OrcaRouterProvider(OpenAICompatibleProvider):
             ProviderType.ORCAROUTER,
             api_key=api_key,
             base_url=base_url,
-            model=model or default_model or ProviderDefaults.ORCAROUTER_MODEL,
-            vision_model=vision_model or ProviderDefaults.ORCAROUTER_VISION_MODEL,
+            model=model or default_model,
+            vision_model=vision_model,
             timeout=timeout,
         )
 

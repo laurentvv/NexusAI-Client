@@ -155,7 +155,7 @@ class FallbackGateway(BaseAIProvider):
         last_error: Exception | None = None
         for prov in self._provider_chain:
             try:
-                return await prov.generate_text(
+                res = await prov.generate_text(
                     prompt=prompt,
                     system_prompt=system_prompt,
                     model=model,
@@ -166,6 +166,11 @@ class FallbackGateway(BaseAIProvider):
                     tool_choice=tool_choice,
                     **kwargs,
                 )
+                if not (res.text and res.text.strip()) and not getattr(res, "tool_calls", None):
+                    raise NexusAIError(
+                        f"Provider '{prov.provider_name}' returned empty response text."
+                    )
+                return res
             except (NexusAIError, Exception) as err:
                 logger.warning(
                     f"FallbackGateway: provider '{prov.provider_name}' failed ({err}). Trying next..."
@@ -192,7 +197,7 @@ class FallbackGateway(BaseAIProvider):
         last_error: Exception | None = None
         for prov in self._provider_chain:
             try:
-                return await prov.analyze_image(
+                res = await prov.analyze_image(
                     prompt=prompt,
                     image=image,
                     system_prompt=system_prompt,
@@ -202,6 +207,11 @@ class FallbackGateway(BaseAIProvider):
                     json_mode=json_mode,
                     **kwargs,
                 )
+                if not (res.text and res.text.strip()):
+                    raise NexusAIError(
+                        f"Vision provider '{prov.provider_name}' returned empty response text."
+                    )
+                return res
             except (NexusAIError, Exception) as err:
                 logger.warning(
                     f"FallbackGateway Vision: provider '{prov.provider_name}' failed ({err}). Trying next..."
@@ -228,7 +238,7 @@ class FallbackGateway(BaseAIProvider):
         last_error: Exception | None = None
         for prov in self._provider_chain:
             try:
-                return await prov.chat(
+                res = await prov.chat(
                     messages=messages,
                     model=model,
                     temperature=temperature,
@@ -238,6 +248,11 @@ class FallbackGateway(BaseAIProvider):
                     tool_choice=tool_choice,
                     **kwargs,
                 )
+                if not (res.text and res.text.strip()) and not getattr(res, "tool_calls", None):
+                    raise NexusAIError(
+                        f"Provider '{prov.provider_name}' returned empty response text."
+                    )
+                return res
             except (NexusAIError, Exception) as err:
                 logger.warning(
                     f"FallbackGateway: provider '{prov.provider_name}' failed ({err}). Trying next..."

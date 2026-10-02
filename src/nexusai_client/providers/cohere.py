@@ -60,7 +60,7 @@ class CohereProvider(BaseAIProvider):
             "cohere",
             api_key=api_key,
             base_url=base_url,
-            model=model or default_model or ProviderDefaults.COHERE_MODEL,
+            model=model or default_model,
             timeout=timeout,
         )
         resolved_fallbacks = (

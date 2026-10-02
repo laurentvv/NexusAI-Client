@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -1486,4 +1487,69 @@ async def test_cohere_dynamic_model_rotation_on_429() -> None:
         assert res.text == "Answer from Cohere fallback model"
         assert res.model == "command-r-08-2024"
         assert mock_post.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_openai_compat_rotates_on_empty_content() -> None:
+    """Test that OpenAICompatibleProvider auto-rotates when a model returns empty text."""
+    mock_empty = httpx.Response(
+        status_code=200,
+        json={
+            "choices": [{"message": {"role": "assistant", "content": ""}, "finish_reason": "length"}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 2048, "total_tokens": 2148},
+        },
+        request=httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions"),
+    )
+    mock_success = httpx.Response(
+        status_code=200,
+        json={
+            "choices": [{"message": {"role": "assistant", "content": "Valid text output"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 30, "total_tokens": 130},
+        },
+        request=httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions"),
+    )
+
+    client = GroqProvider(
+        api_key="test-key",
+        model="openai/gpt-oss-120b",
+        fallback_models=["qwen/qwen3.8-27b"],
+        auto_rotate_models=True,
+    )
+
+    with patch.object(httpx.AsyncClient, "post", new_callable=AsyncMock) as mock_post:
+        mock_post.side_effect = [mock_empty, mock_success]
+        res = await client.generate_text("Generate tweet")
+        assert res.text == "Valid text output"
+        assert res.model == "qwen/qwen3.8-27b"
+        assert mock_post.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_fallback_gateway_skips_provider_on_empty_response() -> None:
+    """Test that FallbackGateway skips a provider that returns empty text."""
+    mock_p1 = AsyncMock(spec=GroqProvider)
+    mock_p1.api_key = "mock-key"
+    mock_p1.base_url = "https://mock.api"
+    mock_p1.default_model = "mock-model"
+    mock_p1.provider_name = "groq"
+    mock_p1.generate_text = AsyncMock(
+        return_value=AIResponse(text="", provider="groq", model="empty-model")
+    )
+
+    mock_p2 = AsyncMock(spec=GroqProvider)
+    mock_p2.api_key = "mock-key"
+    mock_p2.base_url = "https://mock.api"
+    mock_p2.default_model = "mock-model"
+    mock_p2.provider_name = "gemini_pro"
+    mock_p2.generate_text = AsyncMock(
+        return_value=AIResponse(text="Success from Gemini", provider="gemini_pro", model="gemini-2.5-pro")
+    )
+
+    gateway = FallbackGateway([mock_p1, mock_p2])
+    res = await gateway.generate_text("Hello")
+    assert res.text == "Success from Gemini"
+    assert res.provider == "gemini_pro"
+    assert mock_p1.generate_text.call_count == 1
+    assert mock_p2.generate_text.call_count == 1
+
 

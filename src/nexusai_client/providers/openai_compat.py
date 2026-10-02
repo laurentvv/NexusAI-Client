@@ -59,7 +59,7 @@ def _is_chat_model(model_id: str) -> bool:
 
 def _is_model_unsupported_error(exc: APIResponseError) -> bool:
     """Check if an API error indicates the requested model does not exist or is deprecated."""
-    if exc.status_code in (400, 404):
+    if exc.status_code in (400, 404, 410):
         msg = str(exc).lower()
         unsupported_terms = (
             "does not exist",
@@ -72,6 +72,9 @@ def _is_model_unsupported_error(exc: APIResponseError) -> bool:
             "unknown model",
             "model not supported",
             "invalid model",
+            "end of life",
+            "gone",
+            "no longer available",
         )
         return any(term in msg for term in unsupported_terms)
     return False
@@ -308,6 +311,14 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 else None
             )
 
+            if not (reply_text and reply_text.strip()):
+                raise APIResponseError(
+                    provider=self.provider_name,
+                    status_code=200,
+                    response_body=response.text,
+                    message=f"Vision model '{model}' returned empty text content.",
+                )
+
             return AIResponse(
                 text=reply_text,
                 provider=self.provider_name,
@@ -360,6 +371,13 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 last_error = exc
                 continue
             except APIResponseError as exc:
+                if "returned empty text content" in str(exc):
+                    self._mark_model_cooldown(candidate, duration=300.0)
+                    logger.warning(
+                        f"{self.provider_name}: Vision model '{candidate}' returned empty content. Rotating to next model..."
+                    )
+                    last_error = exc
+                    continue
                 if _is_model_unsupported_error(exc):
                     self._mark_model_cooldown(candidate, duration=3600.0)
                     logger.warning(
@@ -483,6 +501,14 @@ class OpenAICompatibleProvider(BaseAIProvider):
                     total_tokens=usage_data.get("total_tokens", 0),
                 )
 
+            if not (message_content and message_content.strip()) and not parsed_tool_calls:
+                raise APIResponseError(
+                    provider=self.provider_name,
+                    status_code=200,
+                    response_body=response.text,
+                    message=f"Model '{model}' returned empty text content (finish_reason={finish_reason}).",
+                )
+
             return AIResponse(
                 text=message_content or "",
                 provider=self.provider_name,
@@ -542,6 +568,13 @@ class OpenAICompatibleProvider(BaseAIProvider):
                 last_error = exc
                 continue
             except APIResponseError as exc:
+                if "returned empty text content" in str(exc):
+                    self._mark_model_cooldown(candidate, duration=300.0)
+                    logger.warning(
+                        f"{self.provider_name}: Model '{candidate}' returned empty content (token limit/reasoning). Auto-rotating to next dynamic model..."
+                    )
+                    last_error = exc
+                    continue
                 if _is_model_unsupported_error(exc):
                     self._mark_model_cooldown(candidate, duration=3600.0)
                     logger.warning(

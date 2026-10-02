@@ -172,9 +172,21 @@ async def test_single_provider(item: dict[str, Any]) -> ProviderTestResult:
             response = await client.generate_text(
                 prompt="Reply with exactly 2 words: 'Test Successful'.",
                 temperature=0.1,
-                max_tokens=20,
+                max_tokens=60,
             )
             elapsed_ms = (time.perf_counter() - start_t) * 1000
+
+            if not response.text.strip():
+                print(f"  ❌ Failed : empty output received (tokens: {response.usage.total_tokens if response.usage else 'N/A'})")
+                return ProviderTestResult(
+                    provider_id=p_id,
+                    name=p_name,
+                    status="❌ EMPTY OUTPUT",
+                    budget_info=budget_str,
+                    latency_ms=elapsed_ms,
+                    models_count=len(models),
+                    test_response="",
+                )
 
             print(f"  ✅ Success! Latency : {elapsed_ms:.1f}ms")
             print(f'  💬 Output : "{response.text.strip()}"')

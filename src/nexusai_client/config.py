@@ -64,30 +64,30 @@ class ProviderDefaults:
 
     # Mistral (Free tier / La Plateforme)
     MISTRAL_BASE_URL: Final[str] = "https://api.mistral.ai/v1"
-    MISTRAL_MODEL: Final[str] = "mistral-small-latest"
+    MISTRAL_MODEL: Final[str] = "ministral-8b-latest"
     MISTRAL_FALLBACK_MODELS: Final[tuple[str, ...]] = (
-        "mistral-small-latest",
-        "mistral-large-latest",
+        "ministral-8b-latest",
+        "ministral-3b-latest",
         "codestral-latest",
-        "open-mistral-nemo",
+        "mistral-small-latest",
     )
     MISTRAL_ENV_KEY: Final[str] = "MISTRAL_API_KEY"
 
     # Nvidia (Free NIM API)
     NVIDIA_BASE_URL: Final[str] = "https://integrate.api.nvidia.com/v1"
-    NVIDIA_MODEL: Final[str] = "meta/llama-3.1-8b-instruct"
+    NVIDIA_MODEL: Final[str] = "meta/llama-3.2-11b-vision-instruct"
     NVIDIA_FALLBACK_MODELS: Final[tuple[str, ...]] = (
-        "meta/llama-3.1-8b-instruct",
-        "meta/llama-3.3-70b-instruct",
-        "deepseek-ai/deepseek-r1",
-        "meta/llama-3.2-3b-instruct",
+        "meta/llama-3.2-11b-vision-instruct",
+        "meta/llama-3.2-90b-vision-instruct",
+        "nvidia/llama-3.1-nemotron-70b-instruct",
     )
     NVIDIA_ENV_KEY: Final[str] = "NVIDIA_API_KEY"
 
     # OpenRouter (Free tier models)
     OPENROUTER_BASE_URL: Final[str] = "https://openrouter.ai/api/v1"
-    OPENROUTER_MODEL: Final[str] = "openrouter/free"
+    OPENROUTER_MODEL: Final[str] = "qwen/qwen3.8-27b:free"
     OPENROUTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+        "qwen/qwen3.8-27b:free",
         "openrouter/free",
         "meta-llama/llama-3.3-70b-instruct:free",
         "google/gemini-2.0-flash-exp:free",
@@ -106,15 +106,12 @@ class ProviderDefaults:
 
     # Groq (Ultra-Fast Free LPU Tier)
     GROQ_BASE_URL: Final[str] = "https://api.groq.com/openai/v1"
-    GROQ_MODEL: Final[str] = "openai/gpt-oss-120b"
+    GROQ_MODEL: Final[str] = "qwen/qwen3.8-27b"
     GROQ_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+        "qwen/qwen3.8-27b",
         "openai/gpt-oss-120b",
         "openai/gpt-oss-20b",
-        "qwen/qwen3.6-27b",
-        "groq/compound",
-        "groq/compound-mini",
-        "llama-3.3-70b-versatile",
-        "llama-3.1-8b-instant",
+        "allam-2-7b",
     )
     GROQ_ENV_KEY: Final[str] = "GROQ_API_KEY"
 
