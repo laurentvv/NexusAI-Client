@@ -28,7 +28,7 @@ Integrating multiple AI providers in modern Python applications usually requires
 
 **NexusAI-Client** solves this at the core:
 
-- 🔄 **Dynamic Model Management & Auto-Rotation**: Automatic failover on HTTP 404/400 (deprecated models), HTTP 429 rate limits, and timeouts across models and providers.
+- 🔄 **Dynamic Model Management & Auto-Rotation**: Automatic failover on HTTP 404/410 (deprecated / end-of-life models), HTTP 429 rate limits, empty responses, and timeouts across models and providers.
 - 🪶 **Zero Heavyweight Dependencies** — powered purely by `httpx` and `python-dotenv`.
 - ⚡ **Native Asynchronous & SSE Streaming** — stream responses token-by-token in real time via `stream_text()` and `stream_chat()`.
 - 🔄 **Zero-Cost-First Smart Fallback** — automatic progression from 100% free tiers (Gemini, Groq, Cerebras, Cohere, Nvidia, OpenRouter, OrcaRouter, Mistral) to paid backups with `AIGateway.auto_fallback()`.
@@ -92,10 +92,10 @@ if __name__ == "__main__":
 | **DeepSeek** | `"deepseek"` | Paid | OpenAI Chat API | `deepseek-chat` | Real-time USD Balance (`GET /user/balance`) |
 | **Gemini Free** | `"gemini_free"` | Free (AI Studio) | Gemini REST | `gemini-3.5-flash-lite` | Auto-rotation 429 \| 15 RPM \| 500 RPD (Lite) / 20 RPD (Flash) |
 | **Gemini Pro** | `"gemini_pro"` | Paid | Gemini REST | `gemini-3.1-pro-preview` | Google Cloud Pay-as-you-go Billing |
-| **Groq** | `"groq"` (or `"groq_free"`) | Free (LPU) | OpenAI Chat API | `openai/gpt-oss-120b` | Quotas: 30 RPM \| 14,400 RPD \| 30k TPM |
-| **Mistral AI** | `"mistral"` | Free / Platform | OpenAI Chat API | `mistral-small-latest` | Free Dev Models (`codestral-latest`, etc.) |
-| **Nvidia NIM** | `"nvidia_free"` | Free (NGC) | OpenAI Chat API | `meta/llama-3.1-8b-instruct` | 1,000 Free GPU Inference Credits (NGC) |
-| **OpenRouter** | `"openrouter"` | Free & Paid | OpenAI Chat API | `openrouter/free` | 19 Free models live + 390 Commercial models |
+| **Groq** | `"groq"` (or `"groq_free"`) | Free (LPU) | OpenAI Chat API | `qwen/qwen3.8-27b` | Quotas: 30 RPM \| 14,400 RPD \| 30k TPM |
+| **Mistral AI** | `"mistral"` | Free / Platform | OpenAI Chat API | `ministral-8b-latest` | Free Dev Models (`codestral-latest`, etc.) |
+| **Nvidia NIM** | `"nvidia_free"` | Free (NGC) | OpenAI Chat API | `meta/llama-3.2-11b-vision-instruct` | 1,000 Free GPU Inference Credits (NGC) |
+| **OpenRouter** | `"openrouter"` | Free & Paid | OpenAI Chat API | `qwen/qwen3.8-27b:free` | 19 Free models live + 390 Commercial models |
 | **OrcaRouter** | `"orcarouter"` (or `"orcarouter_free"`) | Free & Paid | OpenAI Chat API | `qwen/qwen3.8-27b-free` | Zero-margin gateway + Free tier models (`-free`) |
 
 ---
@@ -383,7 +383,7 @@ For `analyze_image()`, the rotation automatically restricts itself to the 7 visi
 `gemini-3.5-flash-lite` ➔ `gemini-3.1-flash-lite` ➔ `gemini-3.7-flash` ➔ `gemini-3.6-flash` ➔ `gemini-3.5-flash` ➔ `gemini-2.5-flash-lite` ➔ `gemini-2.5-flash`.
 
 #### ⏱️ Stateful Cooldown & Zero Latency Penalty
-- **Automatic Cooldowns**: When a model returns `HTTP 429`, it is immediately placed in cooldown (`cooldown_seconds=60.0` by default). Deprecated/404 models are cooled down for 1 hour.
+- **Automatic Cooldowns**: When a model returns `HTTP 429`, it is immediately placed in cooldown (`cooldown_seconds=60.0` by default). Deprecated/404/410 models are cooled down for 1 hour; models returning empty content are cooled down for 5 minutes and skipped automatically.
 - **Zero Retrial Overhead**: Subsequent requests during the same process lifecycle instantly skip cooled-down models, routing directly to the first available operational model with **0ms penalty**.
 - **Real-Time Visibility**: Inspect live model statuses and cooldown timers with `get_account_info()`.
 
